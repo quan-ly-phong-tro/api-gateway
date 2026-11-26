@@ -1,0 +1,76 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: api-gateway
+  cloud:
+    gateway:
+      server:
+        webflux:
+          httpclient:
+            connect-timeout: 2000
+            response-timeout: 10s
+          routes:
+            - id: room-service
+              uri: lb://room-service
+              predicates:
+                - Path=/api/v1/rooms,/api/v1/rooms/**
+              metadata:
+                requires-role: true
+            - id: room-service-openapi
+              uri: lb://room-service
+              predicates:
+                - Path=/openapi/rooms
+              filters:
+                - SetPath=/v3/api-docs
+            - id: tenant-contract-service
+              uri: lb://tenant-contract-service
+              predicates:
+                - Path=/api/v1/contracts,/api/v1/contracts/**
+              metadata:
+                requires-role: true
+            - id: tenant-contract-service-openapi
+              uri: lb://tenant-contract-service
+              predicates:
+                - Path=/openapi/contracts
+              filters:
+                - SetPath=/v3/api-docs
+            - id: billing-service
+              uri: lb://billing-service
+              predicates:
+                - Path=/api/v1/bills,/api/v1/bills/**
+              metadata:
+                requires-role: true
+            - id: billing-service-openapi
+              uri: lb://billing-service
+              predicates:
+                - Path=/openapi/bills
+              filters:
+                - SetPath=/v3/api-docs
+
+springdoc:
+  swagger-ui:
+    disable-swagger-default-url: true
+    urls:
+      - name: Phòng trọ
+        url: /openapi/rooms
+      - name: Hợp đồng
+        url: /openapi/contracts
+      - name: Hóa đơn
+        url: /openapi/bills
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+
+eureka:
+  client:
+    registry-fetch-interval-seconds: 5
+    service-url:
+      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka/}
