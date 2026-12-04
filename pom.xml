@@ -6,12 +6,25 @@
 
     <parent>
         <groupId>vn.troviet</groupId>
-        <artifactId>troviet-microservices</artifactId>
+        <artifactId>troviet-parent</artifactId>
         <version>0.1.0-SNAPSHOT</version>
-        <relativePath>../pom.xml</relativePath>
+        <relativePath>../troviet-parent/pom.xml</relativePath>
     </parent>
 
     <artifactId>api-gateway</artifactId>
+
+    <repositories>
+        <repository>
+            <id>github</id>
+            <url>https://maven.pkg.github.com/quan-ly-phong-tro/troviet-parent</url>
+            <releases>
+                <enabled>false</enabled>
+            </releases>
+            <snapshots>
+                <enabled>true</enabled>
+            </snapshots>
+        </repository>
+    </repositories>
 
     <dependencies>
         <dependency>

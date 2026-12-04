@@ -3,6 +3,7 @@ FROM maven:3.9-eclipse-temurin-21 AS build
 WORKDIR /workspace
 
 COPY pom.xml pom.xml
+COPY troviet-parent/pom.xml troviet-parent/pom.xml
 COPY discovery-server/pom.xml discovery-server/pom.xml
 COPY api-gateway/pom.xml api-gateway/pom.xml
 COPY room-service/pom.xml room-service/pom.xml

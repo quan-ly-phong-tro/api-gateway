@@ -1,0 +1,33 @@
+name: Maven CI
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Check out service
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Java 21 and Maven authentication
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+          server-id: github
+          server-username-env-var: MAVEN_USERNAME
+          server-password-env-var: TROVIET_MAVEN_READ_TOKEN
+
+      - name: Build and test service
+        env:
+          TROVIET_MAVEN_READ_TOKEN: ${{ secrets.TROVIET_MAVEN_READ_TOKEN }}
+        run: |
+          MAVEN_USERNAME="$(GH_TOKEN="$TROVIET_MAVEN_READ_TOKEN" gh api user --jq '.login')"
+          export MAVEN_USERNAME
+          mvn --batch-mode --update-snapshots clean verify
