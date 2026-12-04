@@ -13,12 +13,17 @@ COPY api-gateway/src api-gateway/src
 RUN --mount=type=cache,target=/root/.m2/repository,sharing=locked \
     mvn -B -ntp -pl api-gateway -am package -DskipTests
 
-FROM eclipse-temurin:21-jre-jammy
+FROM eclipse-temurin:21-jre-jammy AS runtime
 RUN apt-get update \
     && apt-get install -y --no-install-recommends curl \
     && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
-COPY --from=build /workspace/api-gateway/target/*.jar /app/application.jar
 USER 10001:10001
 EXPOSE 8080
 ENTRYPOINT ["java", "-jar", "/app/application.jar"]
+
+FROM runtime AS compose
+COPY --from=build /workspace/api-gateway/target/*.jar /app/application.jar
+
+FROM runtime AS image
+COPY target/*.jar /app/application.jar
