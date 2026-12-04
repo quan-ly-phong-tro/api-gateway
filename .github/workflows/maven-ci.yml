@@ -2,6 +2,8 @@ name: Maven CI and Docker
 
 on:
   push:
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 
 concurrency:
