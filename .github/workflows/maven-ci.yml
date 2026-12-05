@@ -1,17 +1,23 @@
 name: Maven CI and Docker
 
 on:
-  push:
   pull_request:
     branches: [main]
-  workflow_dispatch:
+    types: [opened, reopened, synchronize]
+  pull_request_target:
+    branches: [main]
+    types: [closed]
 
 concurrency:
-  group: maven-ci-${{ github.ref }}
-  cancel-in-progress: true
+  group: maven-ci-${{ github.event_name }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  SOURCE_SHA: ${{ github.event_name == 'pull_request' && github.sha || github.event.pull_request.merge_commit_sha }}
 
 jobs:
   build:
+    if: github.event_name == 'pull_request' || github.event.pull_request.merged == true
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -19,6 +25,7 @@ jobs:
       - name: Check out service
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ env.SOURCE_SHA }}
           persist-credentials: false
 
       - name: Set up Java 21 and Maven authentication
@@ -39,7 +46,7 @@ jobs:
           mvn --batch-mode --update-snapshots clean verify
 
       - name: Upload application JAR
-        if: github.ref == 'refs/heads/main'
+        if: github.event_name == 'pull_request_target'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: service-jar
@@ -50,8 +57,11 @@ jobs:
 
   publish-image:
     needs: build
-    if: github.ref == 'refs/heads/main'
+    if: github.event_name == 'pull_request_target' && github.event.pull_request.merged == true
     runs-on: ubuntu-latest
+    concurrency:
+      group: ghcr-publish-main
+      queue: max
     permissions:
       contents: read
       packages: write
@@ -61,6 +71,7 @@ jobs:
       - name: Check out service
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ env.SOURCE_SHA }}
           persist-credentials: false
 
       - name: Download verified application JAR
@@ -92,22 +103,34 @@ jobs:
           target: image
           platforms: linux/amd64,linux/arm64
           push: true
-          tags: |
-            ${{ env.IMAGE_NAME }}:latest
-            ${{ env.IMAGE_NAME }}:sha-${{ github.sha }}
+          tags: ${{ env.IMAGE_NAME }}:sha-${{ env.SOURCE_SHA }}
           labels: |
             org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
-            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.revision=${{ env.SOURCE_SHA }}
 
       - name: Verify image on GHCR
         env:
           IMAGE_DIGEST: ${{ steps.publish.outputs.digest }}
         shell: bash
         run: |
-          for tag in latest "sha-$GITHUB_SHA"; do
-            digest="$(docker buildx imagetools inspect "$IMAGE_NAME:$tag" --format '{{.Manifest.Digest}}')"
-            test "$digest" = "$IMAGE_DIGEST"
-            printf 'Verified %s:%s -> %s\n' "$IMAGE_NAME" "$tag" "$digest"
-          done
+          digest="$(docker buildx imagetools inspect "$IMAGE_NAME:sha-$SOURCE_SHA" --format '{{.Manifest.Digest}}')"
+          test "$digest" = "$IMAGE_DIGEST"
+          printf 'Verified %s:sha-%s -> %s\n' "$IMAGE_NAME" "$SOURCE_SHA" "$digest"
           docker buildx imagetools inspect "$IMAGE_NAME@$IMAGE_DIGEST" --raw |
             jq -e '[.manifests[].platform | select(.os == "linux") | .architecture] | unique == ["amd64", "arm64"]'
+
+      - name: Update latest for the current main commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          IMAGE_DIGEST: ${{ steps.publish.outputs.digest }}
+        shell: bash
+        run: |
+          main_sha="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq '.object.sha')"
+          if [[ "$main_sha" != "$SOURCE_SHA" ]]; then
+            printf 'main has moved to %s. Keeping the existing latest tag.\n' "$main_sha"
+            exit 0
+          fi
+
+          docker buildx imagetools create --tag "$IMAGE_NAME:latest" "$IMAGE_NAME@$IMAGE_DIGEST"
+          digest="$(docker buildx imagetools inspect "$IMAGE_NAME:latest" --format '{{.Manifest.Digest}}')"
+          test "$digest" = "$IMAGE_DIGEST"
