@@ -4,6 +4,7 @@ WORKDIR /workspace
 
 COPY pom.xml pom.xml
 COPY troviet-parent/pom.xml troviet-parent/pom.xml
+COPY auth-service/pom.xml auth-service/pom.xml
 COPY discovery-server/pom.xml discovery-server/pom.xml
 COPY api-gateway/pom.xml api-gateway/pom.xml
 COPY room-service/pom.xml room-service/pom.xml

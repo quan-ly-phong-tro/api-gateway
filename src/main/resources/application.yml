@@ -12,12 +12,14 @@ spring:
             connect-timeout: 2000
             response-timeout: 10s
           routes:
+            - id: auth-service
+              uri: lb://auth-service
+              predicates:
+                - Path=/api/v1/auth/login,/api/v1/auth/me
             - id: room-service
               uri: lb://room-service
               predicates:
                 - Path=/api/v1/rooms,/api/v1/rooms/**
-              metadata:
-                requires-role: true
             - id: room-service-openapi
               uri: lb://room-service
               predicates:
@@ -28,8 +30,6 @@ spring:
               uri: lb://tenant-contract-service
               predicates:
                 - Path=/api/v1/contracts,/api/v1/contracts/**
-              metadata:
-                requires-role: true
             - id: tenant-contract-service-openapi
               uri: lb://tenant-contract-service
               predicates:
@@ -40,8 +40,6 @@ spring:
               uri: lb://billing-service
               predicates:
                 - Path=/api/v1/bills,/api/v1/bills/**
-              metadata:
-                requires-role: true
             - id: billing-service-openapi
               uri: lb://billing-service
               predicates:
