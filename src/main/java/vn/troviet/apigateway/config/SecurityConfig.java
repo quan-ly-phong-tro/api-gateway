@@ -44,6 +44,7 @@ public class SecurityConfig {
                         .pathMatchers(HttpMethod.GET, "/api/v1/dashboard/summary").hasRole("LANDLORD")
                         .pathMatchers(HttpMethod.HEAD, "/api/v1/dashboard/summary").hasRole("LANDLORD")
                         .pathMatchers(ROOMS).hasRole("LANDLORD")
+                        .pathMatchers("/api/v1/tenant-profiles", "/api/v1/tenant-profiles/**").hasRole("LANDLORD")
                         .pathMatchers(HttpMethod.GET, CONTRACTS_AND_BILLS).hasAnyRole("LANDLORD", "TENANT")
                         .pathMatchers(HttpMethod.HEAD, CONTRACTS_AND_BILLS).hasAnyRole("LANDLORD", "TENANT")
                         .pathMatchers(HttpMethod.POST, "/api/v1/contracts", "/api/v1/bills").hasRole("LANDLORD")
