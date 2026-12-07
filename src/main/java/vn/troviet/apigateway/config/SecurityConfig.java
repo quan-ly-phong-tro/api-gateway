@@ -39,7 +39,8 @@ public class SecurityConfig {
                 .authorizeExchange(access -> access
                         .pathMatchers("/actuator/health", "/openapi/**", "/swagger-ui.html", "/swagger-ui/**",
                                 "/webjars/swagger-ui/**", "/v3/api-docs", "/v3/api-docs/**").permitAll()
-                        .pathMatchers(HttpMethod.POST, "/api/v1/auth/login").permitAll()
+                        .pathMatchers(HttpMethod.POST, "/api/v1/auth/login", "/api/v1/auth/refresh",
+                                "/api/v1/auth/logout").permitAll()
                         .pathMatchers(HttpMethod.GET, "/api/v1/auth/me").authenticated()
                         .pathMatchers(HttpMethod.GET, "/api/v1/dashboard/summary").hasRole("LANDLORD")
                         .pathMatchers(HttpMethod.HEAD, "/api/v1/dashboard/summary").hasRole("LANDLORD")
