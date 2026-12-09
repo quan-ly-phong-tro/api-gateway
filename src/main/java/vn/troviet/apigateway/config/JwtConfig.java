@@ -31,7 +31,8 @@ public class JwtConfig {
                     jwt -> {
                         String role = jwt.getClaimAsString("role");
                         if (jwt.getExpiresAt() != null && jwt.getAudience() != null && jwt.getAudience().contains(audience)
-                                && validSubject(jwt.getSubject()) && ("LANDLORD".equals(role) || "TENANT".equals(role))) {
+                                && validSubject(jwt.getSubject())
+                                && ("LANDLORD".equals(role) || "TENANT".equals(role) || "ADMIN".equals(role))) {
                             return OAuth2TokenValidatorResult.success();
                         }
                         return OAuth2TokenValidatorResult.failure(new OAuth2Error("invalid_token", "Invalid access token claims.", null));

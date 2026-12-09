@@ -42,6 +42,7 @@ public class SecurityConfig {
                         .pathMatchers(HttpMethod.POST, "/api/v1/auth/login", "/api/v1/auth/refresh",
                                 "/api/v1/auth/logout").permitAll()
                         .pathMatchers(HttpMethod.GET, "/api/v1/auth/me").authenticated()
+                        .pathMatchers(HttpMethod.GET, "/api/v1/admin/summary").hasRole("ADMIN")
                         .pathMatchers(HttpMethod.GET, "/api/v1/dashboard/summary").hasRole("LANDLORD")
                         .pathMatchers(HttpMethod.HEAD, "/api/v1/dashboard/summary").hasRole("LANDLORD")
                         .pathMatchers(ROOMS).hasRole("LANDLORD")
